@@ -6,6 +6,7 @@ import guru.nidi.ramltester.restassured3.RestAssuredClient;
 import io.restassured.RestAssured;
 import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
+import org.folio.okapi.common.Messages;
 import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.BeforeClass;
@@ -144,6 +145,51 @@ public class MainDeployTest {
 
     MainDeploy d = new MainDeploy();
     d.init(args).onComplete(context.asyncAssertFailure());
+  }
+
+  @Test
+  public void testConfFileModePrecedence(TestContext context) {
+    String file = "src/test/resources/okapi1.json";
+    String[][] arguments = {
+        {"-conf", file, "bad", "-cluster-host", "127.0.0.1"},
+        {"bad", "-conf", file, "-cluster-host", "127.0.0.1"},
+        {"bad", "-cluster-host", "127.0.0.1", "-conf", file}
+    };
+    for (String[] args : arguments) {
+      new MainDeploy().init(args).onComplete(context.asyncAssertFailure(error ->
+          context.assertEquals(Messages.getInstance().getMessage("10601", "bad"),
+              error.getMessage())));
+    }
+  }
+
+  @Test
+  public void testOptionsAfterConfFile(TestContext context) {
+    String file = "src/test/resources/okapi1.json";
+    String[][] arguments = {
+        {"-conf", file, "-bad-option"},
+        {"-conf", file, "-cluster-host"},
+        {"-conf", file, "-cluster-port"},
+        {"-conf", file, "-conf"}
+    };
+    for (String[] args : arguments) {
+      new MainDeploy().init(args).onComplete(context.asyncAssertFailure(error ->
+          context.assertEquals(Messages.getInstance().getMessage("10602", args[2]),
+              error.getMessage())));
+    }
+  }
+
+  @Test
+  public void testHazelcastConfigAfterConfFile(TestContext context) {
+    String[] args = {"cluster", "-conf", "src/test/resources/okapi1.json",
+        "-hazelcast-config-file", "foobar"};
+    new MainDeploy().init(args).onComplete(context.asyncAssertFailure(error ->
+        context.assertTrue(error.getMessage().startsWith("Cannot load foobar:"))));
+  }
+
+  @Test
+  public void testHelpAfterConfFile(TestContext context) {
+    String[] args = {"-conf", "src/test/resources/okapi1.json", "help"};
+    new MainDeploy().init(args).onComplete(context.asyncAssertSuccess(context::assertNull));
   }
 
   @Test

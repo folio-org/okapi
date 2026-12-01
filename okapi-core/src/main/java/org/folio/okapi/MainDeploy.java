@@ -89,14 +89,9 @@ public class MainDeploy {
     }
   }
 
-  private Future<Void> readConf(String fileName) {
-    try {
-      byte[] encoded = Files.readAllBytes(Paths.get(fileName));
-      this.conf = new JsonObject(new String(encoded, StandardCharsets.UTF_8));
-    } catch (IOException ex) {
-      return Future.failedFuture(CANNOT_LOAD_STR + fileName);
-    }
-    return Future.succeededFuture();
+  private void readConf(String fileName) throws IOException {
+    byte[] encoded = Files.readAllBytes(Paths.get(fileName));
+    this.conf = new JsonObject(new String(encoded, StandardCharsets.UTF_8));
   }
 
   private Future<Boolean> parseOptions(String[] args) {
@@ -135,7 +130,12 @@ public class MainDeploy {
       } else if ("-cluster-port".equals(args[i]) && i < args.length - 1) {
         clusterPort = Integer.parseInt(args[++i]);
       } else if ("-conf".equals(args[i]) && i < args.length - 1) {
-        return readConf(args[++i]).map(x -> false);
+        String fileName = args[++i];
+        try {
+          readConf(fileName);
+        } catch (IOException ex) {
+          return Future.failedFuture(CANNOT_LOAD_STR + fileName);
+        }
       } else {
         return Future.failedFuture(messages.getMessage("10602", args[i]));
       }
