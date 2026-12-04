@@ -3,7 +3,6 @@ package org.folio.okapi;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
-import com.google.common.base.Charsets;
 import guru.nidi.ramltester.RamlDefinition;
 import guru.nidi.ramltester.RamlLoaders;
 import guru.nidi.ramltester.restassured3.RestAssuredClient;
@@ -35,6 +34,7 @@ import io.vertx.ext.unit.junit.VertxUnitRunner;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -273,7 +273,7 @@ public class ProxyTest {
           }
         } catch (Exception ex) {
           logger.info("400 in timerHandle... method={} p={} Buffer={}",
-              request.method().name(), p, buf.toString(Charsets.UTF_8));
+              request.method().name(), p, buf.toString(StandardCharsets.UTF_8));
           response.setStatusCode(400);
           response.end(ex.getMessage());
         }

@@ -119,6 +119,13 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- Override the old Guava version pulled in by raml-tester. -->
+    <dependency>
+      <groupId>com.google.guava</groupId>
+      <artifactId>guava</artifactId>
+      <version>33.8.0-jre</version>
+      <scope>test</scope>
+    </dependency>
     <!-- raml-tester uses vulnerable commons-io 2.2:
          https://security.snyk.io/package/maven/commons-io:commons-io/2.2
     -->
