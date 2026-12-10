@@ -1,3 +1,10 @@
+## 8.0.1 2026-12-10
+
+* [OKAPI-1271](https://folio-org.atlassian.net/browse/OKAPI-1271) NPE TenantManager.jobRunPending .isExclusive
+* [OKAPI-1272](https://folio-org.atlassian.net/browse/OKAPI-1272) Fix -conf argument handling regardless of position
+* [OKAPI-1273](https://folio-org.atlassian.net/browse/OKAPI-1273) Upgrade test Guava dependency to fix CVE-2026-102554
+* [OKAPI-1274](https://folio-org.atlassian.net/browse/OKAPI-1274) Vertx 5.2.4, Netty 4.2.22, Jackson 2.21.9
+
 ## 8.0.0 2026-11-05
 
 * [OKAPI-1260](https://folio-org.atlassian.net/browse/OKAPI-1260) Remove MongoDB support. PostgreSQL is the supported persistent-storage backend. Existing MongoDB installations must migrate their data and configuration before upgrading; `storage=mongo` now fails at startup.
