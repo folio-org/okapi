@@ -108,6 +108,11 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-path-gpath</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>guru.nidi.raml</groupId>
       <artifactId>raml-tester</artifactId>
       <version>0.9.1</version>

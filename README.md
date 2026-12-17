@@ -11,7 +11,7 @@ The Okapi software has the following compile-time dependencies:
 
 * Java 21 or 25
 
-* Apache Maven 3.8.x or higher
+* Apache Maven 3.9.0 or higher
 
 The test suite has these additional dependencies:
 
@@ -25,35 +25,17 @@ terminated manually.*
 
 ## Quick start
 
-Before buliding, make sure your `$JAVA_HOME` environment variable is set correctly.
-
-This can be done by one of the three ways described below:
-
-1. For e.g., on Debain(and Debian-based) distros, run the following command to set the
-`$JAVA_HOME` for the current session:
+Okapi 8.0.1 and earlier require the `$JAVA_HOME` environment variable
+to be set for the build. For example, on Debian-based distros:
 
 ```
   $ export JAVA_HOME=`readlink -f /usr/bin/javac | sed "s:bin/javac::"`
 ```
 
+Later versions do not need it.
 
-2. Or, you can add the following at the end of the ``~/.profile`` for persistently setting ``$JAVA_HOME`` :
-
-```
-  $ echo export JAVA_HOME=`readlink -f /usr/bin/javac | sed "s:bin/javac::"` >> ~/.profile
-```
-
-Then run:
-
-```
-  $ source ~/.profile
-```
-
-
-You may need to log out and log in again or reboot for these changes to take effect.
-
-This can be also achieved with [sdkman](https://sdkman.io) which allows you to install local
-version of java, maven, etc.
+[sdkman](https://sdkman.io) is a convenient way to install local versions
+of Java, Maven, etc.
 
 To build and run:
 

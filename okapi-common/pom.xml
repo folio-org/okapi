@@ -66,12 +66,17 @@
     <dependency>
       <groupId>org.z3950.zing</groupId>
       <artifactId>cql-java</artifactId>
-      <version>1.13</version>
+      <version>1.14.0</version>
       <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>io.rest-assured</groupId>
       <artifactId>rest-assured</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-path-gpath</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
