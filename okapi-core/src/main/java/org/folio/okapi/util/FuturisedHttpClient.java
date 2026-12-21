@@ -24,7 +24,7 @@ public class FuturisedHttpClient {
    * Create a HTTP client for proxy outgoing requests.
    * @param vertx Vert.x handle to use for client
    * @param config Configuration for Vert.x
-   * @return
+   * @return HTTP client for proxy outgoing requests
    */
   public static FuturisedHttpClient getProxyClient(Vertx vertx, JsonObject config) {
     int httpProxySize = Config.getSysConfInteger(ConfNames.HTTP_MAX_SIZE_PROXY,
@@ -36,7 +36,7 @@ public class FuturisedHttpClient {
    * Create a HTTP client for system requests.
    * @param vertx Vert.x handle to use for client
    * @param config Configuration for Vert.x
-   * @return
+   * @return HTTP client for system requests
    */
   public static FuturisedHttpClient getSystemClient(Vertx vertx, JsonObject config) {
     int httpSystemSize = Config.getSysConfInteger(ConfNames.HTTP_MAX_SIZE_SYSTEM,

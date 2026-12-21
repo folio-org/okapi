@@ -148,7 +148,7 @@ public class ModuleId implements Comparable<ModuleId> {
    * @param i1 left
    * @param i2 right
    * @return See
-   * {@link org.folio.okapi.common.ModuleId#compareTo(org.folio.okapi.common.ModuleId)}
+   *     {@link org.folio.okapi.common.ModuleId#compareTo(org.folio.okapi.common.ModuleId)}
    */
   public static int compare(String i1, String i2) {
     ModuleId m1 = new ModuleId(i1);
