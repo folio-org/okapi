@@ -61,7 +61,7 @@ public interface Client {
    *   }
    * </pre>
    * @param request the value that is returned for
-   * {@link io.vertx.ext.web.client.WebClient#getAbs} and others.
+   *     {@link io.vertx.ext.web.client.WebClient#getAbs} and others.
    * @return async result with request if successful
    *
    */
