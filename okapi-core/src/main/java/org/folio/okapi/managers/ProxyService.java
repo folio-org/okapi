@@ -300,8 +300,9 @@ public class ProxyService {
       if (tenantId == null) {
         tenantId = XOkapiHeaders.SUPERTENANT_ID;
       }
-      headers.add(XOkapiHeaders.TENANT, tenantId);
     }
+    // Pass on exactly one tenant header, the one used for routing and authorization.
+    headers.set(XOkapiHeaders.TENANT, tenantId);
     pc.setTenant(tenantId);
   }
 
@@ -1351,7 +1352,8 @@ public class ProxyService {
         // vert.x 3.5 clears the parameters on reroute, so we pass them in ctx
         ctx.data().put(REDIRECTQUERY, qry);
       }
-      ctx.request().headers().add(XOkapiHeaders.TENANT, tid);
+      // Replace, not add: the tenant from the path must be the one the auth module checks.
+      ctx.request().headers().set(XOkapiHeaders.TENANT, tid);
       logger.debug("redirectProxy: '{}' '{}'", tid, newPath);
       ctx.reroute(newPath);
     }
