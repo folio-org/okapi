@@ -262,6 +262,8 @@ public class ProxyTest {
             timerDelaySum.merge(id, 1, (x, y) -> x + y);
             response.setStatusCode(timerDelayStatus);
             response.end();
+          } else if (p.startsWith("/regularcall/tenantcall")) {
+            response.end(String.join(",", request.headers().getAll(XOkapiHeaders.TENANT)));
           } else if (p.startsWith("/regularcall")) {
             response.end(extractSubFromToken(ctx));
           } else if (p.startsWith("/corscall")) {
@@ -3495,6 +3497,59 @@ public class ProxyTest {
 
     // remove testing tenant
     given().delete("/_/proxy/tenants/" + tenant).then().statusCode(204);
+  }
+
+  @Test
+  public void testSingleTenantHeader() {
+    String tenantA = "testsingletenantheadera";
+    String tenantB = "testsingletenantheaderb";
+    String moduleId = "test-single-tenant-header-module-1.0.0";
+
+    setupBasicTenant(tenantA);
+    setupBasicTenant(tenantB);
+    setupBasicOther(tenantA, moduleId, "tenantcall");
+    given()
+        .header("Content-Type", "application/json")
+        .body(new JsonArray().add(new JsonObject().put("id", moduleId).put("action", "enable")).encode())
+        .post("/_/proxy/tenants/" + tenantB + "/install")
+        .then().statusCode(200).log().ifValidationFails();
+
+    // one tenant header
+    given()
+        .header(XOkapiHeaders.TENANT, tenantA)
+        .post("/regularcall/tenantcall")
+        .then().statusCode(200).log().ifValidationFails()
+        .body(is(tenantA));
+
+    // repeated tenant header: only the first one, used by Okapi, is passed on
+    given()
+        .header(XOkapiHeaders.TENANT, tenantA)
+        .header(XOkapiHeaders.TENANT, tenantB)
+        .post("/regularcall/tenantcall")
+        .then().statusCode(200).log().ifValidationFails()
+        .body(is(tenantA));
+
+    // invoke: the tenant of the path replaces the tenant header
+    given()
+        .header(XOkapiHeaders.TENANT, tenantA)
+        .post("/_/invoke/tenant/" + tenantB + "/regularcall/tenantcall")
+        .then().statusCode(200).log().ifValidationFails()
+        .body(is(tenantB));
+
+    // invoke without tenant header
+    given()
+        .post("/_/invoke/tenant/" + tenantB + "/regularcall/tenantcall")
+        .then().statusCode(200).log().ifValidationFails()
+        .body(is(tenantB));
+
+    for (String tenant : List.of(tenantA, tenantB)) {
+      given().delete("/_/proxy/tenants/" + tenant + "/modules").then().statusCode(204);
+    }
+    given().delete("/_/discovery/modules").then().statusCode(204);
+    given().delete("/_/proxy/modules/" + moduleId).then().statusCode(204);
+    for (String tenant : List.of(tenantA, tenantB)) {
+      given().delete("/_/proxy/tenants/" + tenant).then().statusCode(204);
+    }
   }
 
   @Test
