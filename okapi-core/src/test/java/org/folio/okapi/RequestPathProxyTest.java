@@ -42,9 +42,30 @@ public class RequestPathProxyTest {
 
   // the request target is sent as given; the client does not normalize it
   private Future<Integer> status(HttpMethod method, String requestTarget) {
+    return status(method, requestTarget, null);
+  }
+
+  private Future<Integer> status(HttpMethod method, String requestTarget, JsonObject body) {
     return client.request(method, port, "localhost", requestTarget)
-        .compose(req -> req.send())
+        .compose(req -> {
+          if (body == null) {
+            return req.send();
+          }
+          req.putHeader("Content-Type", "application/json");
+          return req.send(body.encode());
+        })
         .compose(res -> res.body().map(b -> res.statusCode()));
+  }
+
+  private Future<Void> expect(HttpMethod method, String requestTarget, JsonObject body,
+      int expected) {
+    return status(method, requestTarget, body).map(code -> {
+      if (code != expected) {
+        throw new AssertionError(method + " " + requestTarget + ": expected "
+            + expected + " but got " + code);
+      }
+      return null;
+    });
   }
 
   private void assertStatus(TestContext context, HttpMethod method, String requestTarget,
@@ -71,6 +92,26 @@ public class RequestPathProxyTest {
     assertStatus(context, HttpMethod.GET, "/_/proxy/tenants/supertenant/modules/..", 400);
     assertStatus(context, HttpMethod.GET, "/_/proxy/tenants/supertenant/modules/%2e%2e", 400);
     assertStatus(context, HttpMethod.GET, "/_/proxy/tenants/supertenant/./modules", 400);
+  }
+
+  @Test
+  public void dotSegmentsRejectedForDelete(TestContext context) {
+    JsonObject tenant = new JsonObject().put("id", "testlib");
+    expect(HttpMethod.POST, "/_/proxy/tenants", tenant, 201)
+        .compose(x -> expect(HttpMethod.DELETE, "/_/proxy/tenants/testlib/modules/..", null, 400))
+        .compose(x -> expect(HttpMethod.DELETE, "/_/proxy/tenants/testlib/install/..", null, 400))
+        // the tenant must not have been deleted
+        .compose(x -> expect(HttpMethod.GET, "/_/proxy/tenants/testlib", null, 200))
+        .onComplete(context.asyncAssertSuccess());
+  }
+
+  @Test
+  public void dotSegmentsRejectedForPost(TestContext context) {
+    JsonObject md = new JsonObject().put("id", "test-module-1.0.0");
+    expect(HttpMethod.POST, "/_/proxy/tenants/../modules", md, 400)
+        // the module descriptor must not have been created
+        .compose(x -> expect(HttpMethod.GET, "/_/proxy/modules/test-module-1.0.0", null, 404))
+        .onComplete(context.asyncAssertSuccess());
   }
 
   @Test
