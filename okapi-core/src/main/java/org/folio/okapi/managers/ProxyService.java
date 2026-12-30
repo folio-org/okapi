@@ -50,6 +50,7 @@ import org.folio.okapi.util.MetricsHelper;
 import org.folio.okapi.util.ModuleCache;
 import org.folio.okapi.util.OkapiError;
 import org.folio.okapi.util.ProxyContext;
+import org.folio.okapi.util.RequestPath;
 import org.folio.okapi.util.TokenCache;
 import org.folio.okapi.util.TokenCache.CacheEntry;
 import org.folio.okapi.util.TokenHeader;
@@ -523,6 +524,18 @@ public class ProxyService {
     return mi.getUrl() + getPath(mi, ctx);
   }
 
+  static boolean isUnambiguousRequestPath(RoutingContext ctx) {
+    String uri = ctx.request().uri();
+    if (RequestPath.isAmbiguous(uri)) {
+      return false;
+    }
+    String normalizedPath = ctx.normalizedPath();
+    if (uri.startsWith("/_/") || normalizedPath.startsWith("/_/")) {
+      return RequestPath.sameDecodedPath(uri, normalizedPath);
+    }
+    return true;
+  }
+
   /**
    * Routing context hander (handling all requests for Okapi).
    * @param ctx routing context
@@ -535,6 +548,15 @@ public class ProxyService {
 
     ProxyContext pc = new ProxyContext(ctx, waitMs);
     final MultiMap headers = ctx.request().headers();
+
+    // Routing and permissions are selected from the request target as received,
+    // while internal requests are dispatched on the normalized path. Reject
+    // request targets for which the two differ.
+    if (!isUnambiguousRequestPath(ctx)) {
+      stream.resume();
+      pc.responseError(400, messages.getMessage("10108"));
+      return;
+    }
 
     // It would be nice to pass the request-id to the client, so it knows what
     // to look for in Okapi logs. But that breaks the schemas, and RMB-based
