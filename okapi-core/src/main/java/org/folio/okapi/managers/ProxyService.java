@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.logging.log4j.Logger;
 import org.folio.okapi.ConfNames;
@@ -1343,14 +1342,13 @@ public class ProxyService {
     final String origPath = ctx.request().path();
     String qry = ctx.request().query();
     // The route matched the normalized path; the path as received must match too.
-    Matcher matcher = INVOKE_PATH.matcher(origPath);
+    var matcher = INVOKE_PATH.matcher(origPath);
     if (!matcher.matches()) {
       HttpResponse.responseError(ctx, HttpResponseStatus.BAD_REQUEST.code(),
           messages.getMessage("10108"));
       return;
     }
     String tid = matcher.group(1);
-    String newPath = matcher.group(2);
 
     // disable MDC lookup to mitigate recursive lookup denial of service attack
     // CVE-2021-45105: https://logging.apache.org/log4j/2.x/index.html
@@ -1358,6 +1356,7 @@ public class ProxyService {
       HttpResponse.responseError(ctx, 400, "tenantId must not contain ${");
       return;
     }
+    String newPath = matcher.group(2);
 
     // delegate CORS for preflight request
     if (HttpMethod.OPTIONS.equals(ctx.request().method())
