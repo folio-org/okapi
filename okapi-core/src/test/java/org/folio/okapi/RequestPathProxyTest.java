@@ -142,6 +142,13 @@ public class RequestPathProxyTest {
   }
 
   @Test(timeout = 10000)
+  public void invokePathMustMatchRoutedPath(TestContext context) {
+    // matches the invoke route only after normalization
+    expect(HttpMethod.GET, "/_/invoke/%74enant/supertenant/testpath/a", null, 400)
+        .onComplete(context.asyncAssertSuccess());
+  }
+
+  @Test(timeout = 10000)
   public void delegatedPreflightChecked(TestContext context) {
     JsonObject md = new JsonObject()
         .put("id", "cors-module-1.0.0")

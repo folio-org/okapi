@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.apache.logging.log4j.Logger;
 import org.folio.okapi.ConfNames;
 import org.folio.okapi.bean.DeploymentDescriptor;
@@ -81,6 +83,7 @@ public class ProxyService {
   private final boolean enableSystemAuth;
   private final boolean enableTraceHeaders;
   private static final String REDIRECTQUERY = "redirect-query"; // See redirectProxy below
+  private static final Pattern INVOKE_PATH = Pattern.compile("^/_/invoke/tenant/([^/ ]+)(/.*)$");
   private static final String TOKEN_CACHE_MAX_SIZE = "token_cache_max_size";
   private static final String TOKEN_CACHE_TTL_MS = "token_cache_ttl_ms";
   private static final Messages messages = Messages.getInstance();
@@ -1339,10 +1342,15 @@ public class ProxyService {
     }
     final String origPath = ctx.request().path();
     String qry = ctx.request().query();
-    String tid = origPath
-        .replaceFirst("^/_/invoke/tenant/([^/ ]+)/.*$", "$1");
-    String newPath = origPath
-        .replaceFirst("^/_/invoke/tenant/[^/ ]+(/.*$)", "$1");
+    // The route matched the normalized path; the path as received must match too.
+    Matcher matcher = INVOKE_PATH.matcher(origPath);
+    if (!matcher.matches()) {
+      HttpResponse.responseError(ctx, HttpResponseStatus.BAD_REQUEST.code(),
+          messages.getMessage("10108"));
+      return;
+    }
+    String tid = matcher.group(1);
+    String newPath = matcher.group(2);
 
     // disable MDC lookup to mitigate recursive lookup denial of service attack
     // CVE-2021-45105: https://logging.apache.org/log4j/2.x/index.html
