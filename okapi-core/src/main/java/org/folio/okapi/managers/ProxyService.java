@@ -1,6 +1,7 @@
 package org.folio.okapi.managers;
 
 import io.micrometer.core.instrument.Timer;
+import io.netty.handler.codec.http.HttpResponseStatus;
 import io.vertx.core.Future;
 import io.vertx.core.Handler;
 import io.vertx.core.MultiMap;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.apache.logging.log4j.Logger;
 import org.folio.okapi.ConfNames;
 import org.folio.okapi.bean.DeploymentDescriptor;
@@ -50,6 +52,7 @@ import org.folio.okapi.util.MetricsHelper;
 import org.folio.okapi.util.ModuleCache;
 import org.folio.okapi.util.OkapiError;
 import org.folio.okapi.util.ProxyContext;
+import org.folio.okapi.util.RequestPath;
 import org.folio.okapi.util.TokenCache;
 import org.folio.okapi.util.TokenCache.CacheEntry;
 import org.folio.okapi.util.TokenHeader;
@@ -79,6 +82,7 @@ public class ProxyService {
   private final boolean enableSystemAuth;
   private final boolean enableTraceHeaders;
   private static final String REDIRECTQUERY = "redirect-query"; // See redirectProxy below
+  private static final Pattern INVOKE_PATH = Pattern.compile("^/_/invoke/tenant/([^/ ]+)(/.*)$");
   private static final String TOKEN_CACHE_MAX_SIZE = "token_cache_max_size";
   private static final String TOKEN_CACHE_TTL_MS = "token_cache_ttl_ms";
   private static final Messages messages = Messages.getInstance();
@@ -523,6 +527,18 @@ public class ProxyService {
     return mi.getUrl() + getPath(mi, ctx);
   }
 
+  static boolean isUnambiguousRequestPath(RoutingContext ctx) {
+    String uri = ctx.request().uri();
+    if (RequestPath.isAmbiguous(uri)) {
+      return false;
+    }
+    String normalizedPath = ctx.normalizedPath();
+    if (uri.startsWith("/_/") || normalizedPath.startsWith("/_/")) {
+      return RequestPath.sameDecodedPath(uri, normalizedPath);
+    }
+    return true;
+  }
+
   /**
    * Routing context hander (handling all requests for Okapi).
    * @param ctx routing context
@@ -535,6 +551,15 @@ public class ProxyService {
 
     ProxyContext pc = new ProxyContext(ctx, waitMs);
     final MultiMap headers = ctx.request().headers();
+
+    // Routing and permissions are selected from the request target as received,
+    // while internal requests are dispatched on the normalized path. Reject
+    // request targets for which the two differ.
+    if (!isUnambiguousRequestPath(ctx)) {
+      stream.resume();
+      pc.responseError(HttpResponseStatus.BAD_REQUEST.code(), messages.getMessage("10108"));
+      return;
+    }
 
     // It would be nice to pass the request-id to the client, so it knows what
     // to look for in Okapi logs. But that breaks the schemas, and RMB-based
@@ -1308,12 +1333,22 @@ public class ProxyService {
    * @param ctx Routing Context
    */
   public void redirectProxy(RoutingContext ctx) {
+    // Delegated CORS preflight requests are forwarded from here, not via proxy().
+    if (!isUnambiguousRequestPath(ctx)) {
+      HttpResponse.responseError(ctx, HttpResponseStatus.BAD_REQUEST.code(),
+          messages.getMessage("10108"));
+      return;
+    }
     final String origPath = ctx.request().path();
     String qry = ctx.request().query();
-    String tid = origPath
-        .replaceFirst("^/_/invoke/tenant/([^/ ]+)/.*$", "$1");
-    String newPath = origPath
-        .replaceFirst("^/_/invoke/tenant/[^/ ]+(/.*$)", "$1");
+    // The route matched the normalized path; the path as received must match too.
+    var matcher = INVOKE_PATH.matcher(origPath);
+    if (!matcher.matches()) {
+      HttpResponse.responseError(ctx, HttpResponseStatus.BAD_REQUEST.code(),
+          messages.getMessage("10108"));
+      return;
+    }
+    String tid = matcher.group(1);
 
     // disable MDC lookup to mitigate recursive lookup denial of service attack
     // CVE-2021-45105: https://logging.apache.org/log4j/2.x/index.html
@@ -1321,6 +1356,7 @@ public class ProxyService {
       HttpResponse.responseError(ctx, 400, "tenantId must not contain ${");
       return;
     }
+    String newPath = matcher.group(2);
 
     // delegate CORS for preflight request
     if (HttpMethod.OPTIONS.equals(ctx.request().method())
