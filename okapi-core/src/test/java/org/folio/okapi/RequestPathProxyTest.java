@@ -5,6 +5,7 @@ import io.vertx.core.Future;
 import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpClient;
 import io.vertx.core.http.HttpMethod;
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.unit.TestContext;
 import io.vertx.ext.unit.junit.VertxUnitRunner;
@@ -117,5 +118,51 @@ public class RequestPathProxyTest {
   public void dispatchedPathMustMatchRoutedPath(TestContext context) {
     // no dot-segments, but the normalized path still differs from the target
     assertStatus(context, HttpMethod.GET, "/_/proxy//tenants/supertenant", 400);
+  }
+
+  @Test
+  public void modulePathsChecked(TestContext context) {
+    // no module provides these paths: valid targets get 404
+    expect(HttpMethod.GET, "/testpath/a", null, 404)
+        .compose(x -> expect(HttpMethod.GET, "/testpath/a/../b", null, 400))
+        .compose(x -> expect(HttpMethod.GET, "/testpath/%2e%2e/b", null, 400))
+        .compose(x -> expect(HttpMethod.GET, "/testpath/a#x", null, 400))
+        // only internal paths must equal their normalized form
+        .compose(x -> expect(HttpMethod.GET, "/testpath//a", null, 404))
+        .onComplete(context.asyncAssertSuccess());
+  }
+
+  @Test
+  public void invokePathsChecked(TestContext context) {
+    String prefix = "/_/invoke/tenant/supertenant";
+    expect(HttpMethod.GET, prefix + "/testpath/a", null, 404)
+        .compose(x -> expect(HttpMethod.GET, prefix + "/testpath/a/../b", null, 400))
+        .compose(x -> expect(HttpMethod.GET, prefix + "/../proxy/health", null, 400))
+        .onComplete(context.asyncAssertSuccess());
+  }
+
+  @Test(timeout = 10000)
+  public void delegatedPreflightChecked(TestContext context) {
+    JsonObject md = new JsonObject()
+        .put("id", "cors-module-1.0.0")
+        .put("provides", new JsonArray().add(new JsonObject()
+            .put("id", "corsint")
+            .put("version", "1.0")
+            .put("handlers", new JsonArray().add(new JsonObject()
+                .put("methods", new JsonArray().add("GET"))
+                .put("pathPattern", "/corscall")
+                .put("permissionsRequired", new JsonArray())
+                .put("delegateCORS", true)))));
+    expect(HttpMethod.POST, "/_/proxy/modules", md, 201)
+        .compose(x -> expect(HttpMethod.POST, "/_/proxy/tenants/supertenant/modules",
+            new JsonObject().put("id", "cors-module-1.0.0"), 201))
+        .compose(x -> client.request(HttpMethod.OPTIONS, port, "localhost",
+            "/_/invoke/tenant/supertenant/x/../corscall"))
+        .compose(req -> req
+            .putHeader("Origin", "http://localhost")
+            .putHeader("Access-Control-Request-Method", "GET")
+            .send())
+        .compose(res -> res.body().map(b -> res.statusCode()))
+        .onComplete(context.asyncAssertSuccess(code -> context.assertEquals(400, code)));
   }
 }

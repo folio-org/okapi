@@ -1331,6 +1331,12 @@ public class ProxyService {
    * @param ctx Routing Context
    */
   public void redirectProxy(RoutingContext ctx) {
+    // Delegated CORS preflight requests are forwarded from here, not via proxy().
+    if (!isUnambiguousRequestPath(ctx)) {
+      HttpResponse.responseError(ctx, HttpResponseStatus.BAD_REQUEST.code(),
+          messages.getMessage("10108"));
+      return;
+    }
     final String origPath = ctx.request().path();
     String qry = ctx.request().query();
     String tid = origPath
