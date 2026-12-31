@@ -1,6 +1,8 @@
 package org.folio.okapi.util;
 
 import java.util.Arrays;
+import org.apache.logging.log4j.Logger;
+import org.folio.okapi.common.OkapiLogger;
 import org.folio.okapi.common.UrlDecoder;
 
 /**
@@ -12,6 +14,8 @@ import org.folio.okapi.common.UrlDecoder;
  * are rejected.
  */
 public final class RequestPath {
+
+  private static final Logger logger = OkapiLogger.get();
 
   private RequestPath() {
     throw new IllegalStateException("Utility class");
@@ -36,7 +40,7 @@ public final class RequestPath {
   }
 
   private static String[] decodedSegments(String path) {
-    String[] segments = path.split("/", -1);
+    var segments = path.split("/", -1);
     for (int i = 0; i < segments.length; i++) {
       segments[i] = UrlDecoder.decode(segments[i], false);
     }
@@ -60,11 +64,12 @@ public final class RequestPath {
     }
     try {
       for (String segment : decodedSegments(rawPath(uri))) {
-        if (segment.equals(".") || segment.equals("..")) {
+        if (".".equals(segment) || "..".equals(segment)) {
           return true;
         }
       }
     } catch (IllegalArgumentException e) {
+      logger.debug("Malformed percent-encoding in request path", e);
       return true;
     }
     return false;
@@ -84,6 +89,7 @@ public final class RequestPath {
     try {
       return Arrays.equals(decodedSegments(rawPath(uri)), decodedSegments(normalizedPath));
     } catch (IllegalArgumentException e) {
+      logger.debug("Malformed percent-encoding in request path", e);
       return false;
     }
   }

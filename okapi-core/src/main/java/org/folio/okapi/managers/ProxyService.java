@@ -1,6 +1,7 @@
 package org.folio.okapi.managers;
 
 import io.micrometer.core.instrument.Timer;
+import io.netty.handler.codec.http.HttpResponseStatus;
 import io.vertx.core.Future;
 import io.vertx.core.Handler;
 import io.vertx.core.MultiMap;
@@ -554,7 +555,7 @@ public class ProxyService {
     // request targets for which the two differ.
     if (!isUnambiguousRequestPath(ctx)) {
       stream.resume();
-      pc.responseError(400, messages.getMessage("10108"));
+      pc.responseError(HttpResponseStatus.BAD_REQUEST.code(), messages.getMessage("10108"));
       return;
     }
 
